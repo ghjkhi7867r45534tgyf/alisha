@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sirf Alisha ke liye...</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --rose-gold: #e8b4b8;
+            --blush-pink: #f4d9df;
+            --deep-midnight: #0d0f1a;
+            --plum-dark: #1d1424;
+        }
+
+        html, body {
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #2e192d, #13111d 48%, #090a11 100%);
+            color: #fdf6f7;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-serif-elegant { font-family: 'Playfair Display', serif; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.055);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(232, 180, 184, 0.24);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.38), inset 0 1px 1px rgba(255, 255, 255, 0.14);
+        }
+
+        .glass-pill {
+            background: rgba(232, 180, 184, 0.12);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(232, 180, 184, 0.32);
+        }
+
+        #bg-canvas, #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #bg-canvas { z-index: 0; }
+        #confetti-canvas { z-index: 60; }
+
+        #welcome-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: radial-gradient(circle at center, #2d182b 0%, #120f1c 58%, #090a10 100%);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        #welcome-overlay.unlocked {
+            opacity: 0;
+            transform: scale(1.06);
+            pointer-events: none;
+        }
+
+        #main-content {
+            position: relative;
+            z-index: 10;
+            height: 100dvh;
+            width: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        #main-content.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .page {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 4.5rem 1.25rem 5.5rem;
+            opacity: 0;
+            transform: translateX(36px) scale(0.98);
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s;
+        }
+
+        .page.active {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        .page-inner { width: 100%; max-width: 32rem; }
+
+        .flip-card { perspective: 1100px; cursor: pointer; }
+        .flip-card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            text-align: center;
+            transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 1.25rem;
+        }
+        .flip-card-back {
+            transform: rotateY(180deg);
+            background: linear-gradient(135deg, rgba(232, 180, 184, 0.22), rgba(140, 68, 102, 0.28));
+            border: 1px solid rgba(232, 180, 184, 0.5);
+        }
+
+        @keyframes softGlow {
+            0%, 100% { box-shadow: 0 0 22px rgba(232, 180, 184, 0.38), 0 0 42px rgba(232, 180, 184, 0.16); }
+            50% { box-shadow: 0 0 32px rgba(232, 180, 184, 0.65), 0 0 60px rgba(232, 180, 184, 0.28); }
+        }
+        .glow-btn { animation: softGlow 3s infinite ease-in-out; }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-9px); }
+        }
+        .float-slow { animation: floatSlow 4.2s ease-in-out infinite; }
+
+        .eq-bar { width: 3px; height: 8px; background-color: #e8b4b8; border-radius: 2px; transition: height 0.2s ease; }
+        .playing .eq-bar:nth-child(1) { animation: eq 0.8s infinite ease-in-out; }
+        .playing .eq-bar:nth-child(2) { animation: eq 0.6s infinite ease-in-out 0.2s; }
+        .playing .eq-bar:nth-child(3) { animation: eq 0.9s infinite ease-in-out 0.1s; }
+
+        @keyframes eq { 0%, 100% { height: 5px; } 50% { height: 15px; } }
+
+        .sparkle-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 55;
+            font-size: 14px;
+            animation: sparkleFly 0.85s ease-out forwards;
+        }
+        @keyframes sparkleFly {
+            0% { opacity: 1; transform: translate(0, 0) scale(0.8); }
+            100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(1.35); }
+        }
+
+        .date-option.selected {
+            background: rgba(232, 180, 184, 0.28);
+            border-color: rgba(244, 217, 223, 0.85);
+            box-shadow: 0 0 18px rgba(232, 180, 184, 0.35);
+        }
+
+        #no-btn { transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); position: relative; }
+    </style>
+</head>
+<body class="relative selection:bg-pink-300/30">
+
+    <!-- YAHAN APNA SONG CHOOSE KARO -->
+    <audio id="bg-music" src="./tum-hi-ho.mp3" loop preload="auto"></audio>
+
+    <canvas id="bg-canvas"></canvas>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Opening Overlay -->
+    <div id="welcome-overlay" class="flex flex-col items-center justify-center px-6 text-center">
+        <div class="float-slow mb-7 w-24 h-24 rounded-full glass-card flex items-center justify-center border border-rose-200/35 relative">
+            <div class="absolute inset-0 rounded-full bg-rose-300/15 blur-xl"></div>
+            <svg class="w-11 h-11 text-rose-200 relative z-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+            </svg>
+        </div>
+
+        <p class="text-[11px] uppercase tracking-[0.32em] text-rose-300/80 mb-3">A Special Little Note</p>
+        <h1 class="font-serif-elegant text-4xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-rose-100 via-pink-200 to-rose-300 mb-4 leading-tight">
+            Sirf Alisha ke liye...
+        </h1>
+        <p class="text-sm text-rose-100/70 max-w-xs leading-relaxed mb-9">
+            Instagram ki normal chat se thora hatt ke aaj kuch khaas banaya hai. Ek chhota sa surprise tumhara intezaar kar raha hai.
+        </p>
+
+        <button onclick="openExperience()" class="glow-btn w-full max-w-xs py-4 rounded-full bg-gradient-to-r from-rose-300 via-pink-200 to-rose-300 text-[#1b101b] font-semibold text-base tracking-wide hover:scale-[1.03] active:scale-95 transition">
+            Open Karo 🌸
+        </button>
+        <p class="text-[11px] text-rose-200/45 mt-4">Tap karte hi low background music play hoga</p>
+    </div>
+
+    <!-- Top Bar -->
+    <div class="fixed top-4 left-4 right-4 z-40 flex items-center justify-between pointer-events-none">
+        <div id="page-dots" class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2 pointer-events-auto">
+            <span class="page-dot w-2 h-2 rounded-full bg-rose-300 transition-all"></span>
+            <span class="page-dot w-2 h-2 rounded-full bg-rose-200/30 transition-all"></span>
+            <span class="page-dot w-2 h-2 rounded-full bg-rose-200/30 transition-all"></span>
+            <span class="page-dot w-2 h-2 rounded-full bg-rose-200/30 transition-all"></span>
+            <span class="page-dot w-2 h-2 rounded-full bg-rose-200/30 transition-all"></span>
+        </div>
+
+        <div class="flex flex-col items-end gap-1 pointer-events-auto">
+            <button id="music-toggle" class="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2.5 text-xs text-rose-100 hover:bg-rose-200/20 active:scale-95 transition shadow-lg">
+                <div class="flex items-end gap-[3px] h-4" id="eq-container">
+                    <span class="eq-bar"></span>
+                    <span class="eq-bar"></span>
+                    <span class="eq-bar"></span>
+                </div>
+                <span id="music-label">Music Off</span>
+            </button>
+            <span id="music-status" class="text-[10px] text-rose-200/60 pr-1"></span>
+        </div>
+    </div>
+
+    <!-- Single-Page Slides -->
+    <main id="main-content">
+        <!-- PAGE 1 -->
+        <section class="page active" data-page="0">
+            <div class="page-inner text-center">
+                <div class="inline-flex items-center gap-2 glass-pill px-4 py-1.5 rounded-full text-[11px] uppercase tracking-[0.25em] text-rose-200/90 mb-5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-rose-300 animate-pulse"></span>
+                    Instagram Se Dil Tak
+                </div>
+                <h2 class="font-serif-elegant text-5xl sm:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-rose-100 via-pink-200 to-rose-300 mb-5">
+                    Alisha
+                </h2>
+                <p class="text-sm sm:text-base text-rose-100/80 leading-relaxed max-w-sm mx-auto">
+                    Sach kahun to Instagram par tumse baat karna din ka sab se achha hissa ban gaya hai. Tumhara har reply aur chhoti si baat ek ajeeb sa sukoon aur muskurahat de jati hai.
+                </p>
+                <div class="w-16 h-[1px] bg-gradient-to-r from-transparent via-rose-300/60 to-transparent mx-auto mt-8"></div>
+            </div>
+        </section>
+
+        <!-- PAGE 2 -->
+        <section class="page" data-page="1">
+            <div class="page-inner">
+                <div class="text-center mb-5">
+                    <p class="text-[11px] uppercase tracking-[0.28em] text-rose-300/80 mb-1">Kuch Khaas Baatein</p>
+                    <h3 class="font-serif-elegant text-3xl text-rose-50">Tum Kyun Khaas Ho</h3>
+                    <p class="text-xs text-rose-100/60 mt-1">Har card par tap kar ke flip karo</p>
+                </div>
+                <div class="space-y-3">
+                    <div class="flip-card h-28 w-full" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front glass-card flex items-center justify-between px-6">
+                                <div class="text-left">
+                                    <span class="text-[11px] uppercase tracking-widest text-rose-300/80 block mb-1">01 • Tap to flip</span>
+                                    <h4 class="font-serif-elegant text-2xl text-rose-50">Tumhari Vibe</h4>
+                                </div>
+                                <span class="text-3xl">✨</span>
+                            </div>
+                            <div class="flip-card-back flex flex-col items-center justify-center px-5">
+                                <p class="text-xs sm:text-sm text-rose-50 leading-relaxed">
+                                    Screen ke us paar se bhi tumhari positive aur pyari si vibe feel hoti hai. Tumhari presence hi har moment ko halka aur khubsurat bana deti hai.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flip-card h-28 w-full" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front glass-card flex items-center justify-between px-6">
+                                <div class="text-left">
+                                    <span class="text-[11px] uppercase tracking-widest text-rose-300/80 block mb-1">02 • Tap to flip</span>
+                                    <h4 class="font-serif-elegant text-2xl text-rose-50">Tumhari Hasi</h4>
+                                </div>
+                                <span class="text-3xl">🌸</span>
+                            </div>
+                            <div class="flip-card-back flex flex-col items-center justify-center px-5">
+                                <p class="text-xs sm:text-sm text-rose-50 leading-relaxed">
+                                    Tumhari sense of humour aur chhoti chhoti baaton par hasna — bas wahi ek cheez poore din ki thakaan door karne ke liye kaafi hai.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flip-card h-28 w-full" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front glass-card flex items-center justify-between px-6">
+                                <div class="text-left">
+                                    <span class="text-[11px] uppercase tracking-widest text-rose-300/80 block mb-1">03 • Tap to flip</span>
+                                    <h4 class="font-serif-elegant text-2xl text-rose-50">Tumse Baat Karna</h4>
+                                </div>
+                                <span class="text-3xl">💌</span>
+                            </div>
+                            <div class="flip-card-back flex flex-col items-center justify-center px-5">
+                                <p class="text-xs sm:text-sm text-rose-50 leading-relaxed">
+                                    Kuch logon se baat karte waqt time ka pata hi nahi chalta. Alisha, tumse chat karna effortless aur sab se zyada genuine lagta hai.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 3 -->
+        <section class="page" data-page="2">
+            <div class="page-inner">
+                <div class="text-center mb-5">
+                    <p class="text-[11px] uppercase tracking-[0.28em] text-rose-300/80 mb-1">Dil Se Likhi Baat</p>
+                    <h3 class="font-serif-elegant text-3xl text-rose-50">Alisha ke Naam Do Sher</h3>
+                </div>
+                <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden space-y-6">
+                    <div class="text-center relative z-10">
+                        <span class="text-rose-300/40 font-serif-elegant text-3xl leading-none block mb-1">“</span>
+                        <p class="font-serif-elegant italic text-lg sm:text-2xl text-rose-50 leading-relaxed">
+                            Naam hi itna pyara hai ke dil ko sukoon mil jaye,<br>
+                            <span class="text-rose-200">Alisha</span> se baat ho to har din haseen ho jaye.
+                        </p>
+                    </div>
+                    <div class="flex items-center justify-center gap-3">
+                        <span class="h-[1px] w-12 bg-rose-300/30"></span>
+                        <span class="text-rose-300/70 text-xs">✦</span>
+                        <span class="h-[1px] w-12 bg-rose-300/30"></span>
+                    </div>
+                    <div class="text-center relative z-10">
+                        <p class="font-serif-elegant italic text-lg sm:text-2xl text-rose-50 leading-relaxed">
+                            Hazaron chehre dekhe hain is shehar-e-khayal mein,<br>
+                            Par jo baat tumhari hai, wo kisi aur mein kahan.
+                        </p>
+                        <span class="text-rose-300/40 font-serif-elegant text-3xl leading-none block mt-1">”</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 4 -->
+        <section class="page" data-page="3">
+            <div class="page-inner">
+                <div class="text-center mb-5">
+                    <p class="text-[11px] uppercase tracking-[0.28em] text-rose-300/80 mb-1">Little Reminders</p>
+                    <h3 class="font-serif-elegant text-3xl text-rose-50">Tap to Reveal</h3>
+                    <p class="text-xs text-rose-100/60 mt-1">Buttons par tap kar ke ek ek line unlock karo</p>
+                </div>
+                <div class="space-y-3">
+                    <button onclick="revealCompliment(1, event)" id="comp-btn-1" class="glass-card w-full p-4 rounded-2xl text-left transition duration-300 hover:border-rose-300/50 active:scale-[0.98]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-rose-200 flex items-center gap-2">
+                                <span id="comp-dot-1" class="w-2 h-2 rounded-full bg-rose-300 animate-pulse"></span>
+                                Pehli Baat • Tap Karo
+                            </span>
+                            <span id="comp-icon-1" class="text-lg">🔒</span>
+                        </div>
+                        <p id="comp-text-1" class="hidden mt-2.5 text-xs sm:text-sm text-rose-50/90 leading-relaxed border-t border-white/10 pt-2.5">
+                            Tumhara baat karne ka tareeqa itna graceful aur pyara hai ke har message dobara parhne ka dil karta hai.
+                        </p>
+                    </button>
+                    <button onclick="revealCompliment(2, event)" id="comp-btn-2" class="glass-card w-full p-4 rounded-2xl text-left transition duration-300 hover:border-rose-300/50 active:scale-[0.98]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-rose-200 flex items-center gap-2">
+                                <span id="comp-dot-2" class="w-2 h-2 rounded-full bg-rose-300 animate-pulse"></span>
+                                Doosri Baat • Tap Karo
+                            </span>
+                            <span id="comp-icon-2" class="text-lg">🔒</span>
+                        </div>
+                        <p id="comp-text-2" class="hidden mt-2.5 text-xs sm:text-sm text-rose-50/90 leading-relaxed border-t border-white/10 pt-2.5">
+                            Tum bas bina koshish kiye hi itni achi lagti ho — woh simplicity aaj kal bohot kam dekhne ko milti hai.
+                        </p>
+                    </button>
+                    <button onclick="revealCompliment(3, event)" id="comp-btn-3" class="glass-card w-full p-4 rounded-2xl text-left transition duration-300 hover:border-rose-300/50 active:scale-[0.98]">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-medium text-rose-200 flex items-center gap-2">
+                                <span id="comp-dot-3" class="w-2 h-2 rounded-full bg-rose-300 animate-pulse"></span>
+                                Teesri Baat • Tap Karo
+                            </span>
+                            <span id="comp-icon-3" class="text-lg">🔒</span>
+                        </div>
+                        <p id="comp-text-3" class="hidden mt-2.5 text-xs sm:text-sm text-rose-50/90 leading-relaxed border-t border-white/10 pt-2.5">
+                            Jab bhi phone par Alisha ka notification aata hai na, chehre par khud hi ek muskurahat aa jati hai.
+                        </p>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGE 5 -->
+        <section class="page" data-page="4">
+            <div class="page-inner">
+                <div id="invite-card" class="glass-card rounded-3xl p-5 sm:p-7 text-center">
+                    <div class="text-3xl mb-2">🌹</div>
+                    <p class="text-[11px] uppercase tracking-[0.28em] text-rose-300/80 mb-1.5">Ek Chhota Sa Sawal</p>
+                    <h3 class="font-serif-elegant text-2xl sm:text-3xl text-rose-50 leading-snug mb-2">
+                        Alisha, kya is weekend saath coffee ya ice cream par chalein?
+                    </h3>
+                    <div class="grid grid-cols-2 gap-2.5 my-4">
+                        <button type="button" onclick="selectOption(this, 'Coffee')" class="date-option selected p-3 rounded-2xl glass-pill transition active:scale-95 flex flex-col items-center gap-1">
+                            <span class="text-xl">☕</span><span class="text-xs sm:text-sm font-medium text-rose-50">Coffee</span>
+                        </button>
+                        <button type="button" onclick="selectOption(this, 'Ice Cream')" class="date-option p-3 rounded-2xl glass-pill transition active:scale-95 flex flex-col items-center gap-1">
+                            <span class="text-xl">🍦</span><span class="text-xs sm:text-sm font-medium text-rose-50">Ice Cream</span>
+                        </button>
+                        <button type="button" onclick="selectOption(this, 'Long Drive')" class="date-option p-3 rounded-2xl glass-pill transition active:scale-95 flex flex-col items-center gap-1">
+                            <span class="text-xl">🚗</span><span class="text-xs sm:text-sm font-medium text-rose-50">Long Drive</span>
+                        </button>
+                        <button type="button" onclick="selectOption(this, 'Ya Koi Movie')" class="date-option p-3 rounded-2xl glass-pill transition active:scale-95 flex flex-col items-center gap-1">
+                            <span class="text-xl">🎬</span><span class="text-xs sm:text-sm font-medium text-rose-50">Ya Koi Movie</span>
+                        </button>
+                    </div>
+                    <button onclick="acceptInvite()" class="glow-btn w-full py-3.5 rounded-full bg-gradient-to-r from-rose-300 via-pink-200 to-rose-300 text-[#1b101b] font-semibold text-sm sm:text-base tracking-wide hover:scale-[1.02] active:scale-95 transition mb-3">
+                        Haan, Done! 💖
+                    </button>
+                    <div class="h-10 flex items-center justify-center relative">
+                        <button id="no-btn" onmouseenter="dodgeButton()" ontouchstart="dodgeButton(event)" onclick="dodgeButton(event)" class="px-5 py-1.5 rounded-full bg-white/5 border border-white/15 text-xs text-rose-100/65">
+                            Abhi Nahi
+                        </button>
+                    </div>
+                </div>
+
+                <div id="thankyou-card" class="hidden glass-card rounded-3xl p-7 text-center">
+                    <div class="text-5xl mb-3 animate-bounce">🎉</div>
+                    <h3 class="font-serif-elegant text-3xl text-rose-100 mb-2.5">Shukriya, Alisha!</h3>
+                    <p class="text-sm text-rose-50/90 leading-relaxed mb-4">
+                        Itna acha laga ke tum ne <span id="chosen-option" class="font-semibold text-rose-300">Coffee</span> ke liye haan kaha!
+                    </p>
+                    <button onclick="resetInvite()" class="px-6 py-2.5 rounded-full glass-pill text-xs text-rose-100 hover:bg-white/10 active:scale-95 transition">
+                        Wapis Dekho
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <div id="nav-bar" class="fixed bottom-4 left-4 right-4 z-40 flex items-center justify-between max-w-lg mx-auto gap-3">
+            <button id="prev-btn" onclick="prevPage()" class="glass-pill px-5 py-3 rounded-full text-xs sm:text-sm text-rose-100 disabled:opacity-35 disabled:pointer-events-none">← Back</button>
+            <span id="page-counter" class="text-xs text-rose-200/70 tracking-widest">1 / 5</span>
+            <button id="next-btn" onclick="nextPage()" class="glow-btn px-6 py-3 rounded-full bg-gradient-to-r from-rose-300 via-pink-200 to-rose-300 text-[#1b101b] font-semibold text-xs sm:text-sm disabled:opacity-35 disabled:pointer-events-none">Next →</button>
+        </div>
+    </main>
+
+    <script>
+        const pages = Array.from(document.querySelectorAll('.page'));
+        const dots = Array.from(document.querySelectorAll('.page-dot'));
+        let currentPage = 0;
+
+        function renderPage(index) {
+            currentPage = Math.max(0, Math.min(pages.length - 1, index));
+            pages.forEach((page, i) => page.classList.toggle('active', i === currentPage));
+            dots.forEach((dot, i) => {
+                dot.className = i === currentPage
+                    ? 'page-dot w-4 h-2 rounded-full bg-rose-300 transition-all'
+                    : 'page-dot w-2 h-2 rounded-full bg-rose-200/30 transition-all';
+            });
+            document.getElementById('page-counter').textContent = `${currentPage + 1} / ${pages.length}`;
+            document.getElementById('prev-btn').disabled = currentPage === 0;
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = currentPage === pages.length - 1;
+            nextBtn.textContent = currentPage === pages.length - 2 ? 'Sawal Dekho →' : 'Next →';
+        }
+        function nextPage() { if (currentPage < pages.length - 1) renderPage(currentPage + 1); }
+        function prevPage() { if (currentPage > 0) renderPage(currentPage - 1); }
+
+        function openExperience() {
+            document.getElementById('welcome-overlay').classList.add('unlocked');
+            document.getElementById('main-content').classList.add('visible');
+            renderPage(0);
+            startMusic();
+        }
+
+        function revealCompliment(num, e) {
+            const textEl = document.getElementById(`comp-text-${num}`);
+            if (textEl.classList.contains('hidden')) {
+                textEl.classList.remove('hidden');
+                document.getElementById(`comp-icon-${num}`).textContent = '💖';
+                document.getElementById(`comp-dot-${num}`).classList.remove('animate-pulse');
+                document.getElementById(`comp-btn-${num}`).classList.add('border-rose-300/60', 'bg-rose-200/10');
+            }
+            spawnSparkles(e);
+        }
+
+        function spawnSparkles(e) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const originX = e.clientX || (rect.left + rect.width / 2);
+            const originY = e.clientY || (rect.top + rect.height / 2);
+            const symbols = ['🌸', '💖', '✨', '🌸'];
+            for (let i = 0; i < 10; i++) {
+                const sp = document.createElement('span');
+                sp.className = 'sparkle-particle';
+                sp.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+                const dist = 35 + Math.random() * 45;
+                sp.style.left = `${originX}px`;
+                sp.style.top = `${originY}px`;
+                sp.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                sp.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                document.body.appendChild(sp);
+                setTimeout(() => sp.remove(), 880);
+            }
+        }
+
+        let selectedDatePlan = 'Coffee';
+        function selectOption(btn, planName) {
+            document.querySelectorAll('.date-option').forEach(el => el.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedDatePlan = planName;
+        }
+
+        let dodgeCount = 0;
+        const playfulReplies = ["Pakar ke dikhao 😉", "Itni jaldi nahi, Alisha!", "Coffee try karo na ☕", "Upar wala button best hai 🌸", "Ab maan bhi jao 💖"];
+        function dodgeButton(e) {
+            if (e) e.preventDefault();
+            const btn = document.getElementById('no-btn');
+            btn.style.transform = `translate(${(Math.random() - 0.5) * 160}px, ${(Math.random() - 0.5) * 45}px)`;
+            btn.textContent = playfulReplies[dodgeCount % playfulReplies.length];
+            dodgeCount++;
+        }
+
+        function acceptInvite() {
+            document.getElementById('chosen-option').textContent = selectedDatePlan;
+            document.getElementById('invite-card').classList.add('hidden');
+            document.getElementById('thankyou-card').classList.remove('hidden');
+            launchConfetti();
+        }
+
+        function resetInvite() {
+            document.getElementById('thankyou-card').classList.add('hidden');
+            document.getElementById('invite-card').classList.remove('hidden');
+            const noBtn = document.getElementById('no-btn');
+            noBtn.style.transform = 'translate(0px, 0px)';
+            noBtn.textContent = 'Abhi Nahi';
+        }
+
+        /* Low Background Music + Smooth Fade-In + Soft Fallback */
+        const bgMusic = document.getElementById('bg-music');
+        const musicStatus = document.getElementById('music-status');
+        const BG_TARGET_VOLUME = 0.12; // soft, non-disturbing background level
+        let isMusicPlaying = false;
+        let fadeTimer = null;
+        let fallbackCtx = null;
+        let fallbackTimer = null;
+
+        function fadeAudioTo(target, durationMs = 1500) {
+            if (!bgMusic) return;
+            if (fadeTimer) clearInterval(fadeTimer);
+            const steps = 25;
+            const interval = durationMs / steps;
+            const startVol = bgMusic.volume;
+            const delta = (target - startVol) / steps;
+            let step = 0;
+
+            fadeTimer = setInterval(() => {
+                step++;
+                const nextVol = Math.max(0, Math.min(1, startVol + delta * step));
+                bgMusic.volume = nextVol;
+                if (step >= steps) {
+                    clearInterval(fadeTimer);
+                    fadeTimer = null;
+                    if (target === 0) bgMusic.pause();
+                }
+            }, interval);
+        }
+
+        function startFallbackPiano() {
+            if (fallbackTimer) return;
+            fallbackCtx = fallbackCtx || new (window.AudioContext || window.webkitAudioContext)();
+            if (fallbackCtx.state === 'suspended') fallbackCtx.resume();
+            const notes = [174.61, 220.0, 261.63, 329.63, 146.83, 220.0, 261.63, 349.23];
+            let i = 0;
+            fallbackTimer = setInterval(() => {
+                const osc = fallbackCtx.createOscillator();
+                const gain = fallbackCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(notes[i % notes.length], fallbackCtx.currentTime);
+                gain.gain.setValueAtTime(0.0001, fallbackCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.015, fallbackCtx.currentTime + 0.12);
+                gain.gain.exponentialRampToValueAtTime(0.0001, fallbackCtx.currentTime + 2.1);
+                osc.connect(gain);
+                gain.connect(fallbackCtx.destination);
+                osc.start();
+                osc.stop(fallbackCtx.currentTime + 2.2);
+                i++;
+            }, 720);
+        }
+
+        function stopFallbackPiano() {
+            if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+        }
+
+        bgMusic.addEventListener('error', () => {
+            const code = bgMusic.error ? bgMusic.error.code : 'unknown';
+            musicStatus.textContent = `MP3 err:${code}`;
+        });
+
+        function startMusic() {
+            if (!bgMusic) return;
+            bgMusic.volume = 0.01;
+            bgMusic.play().then(() => {
+                stopFallbackPiano();
+                fadeAudioTo(BG_TARGET_VOLUME, 1800);
+                isMusicPlaying = true;
+                musicStatus.textContent = 'Low BG (12%)';
+                document.getElementById('eq-container').classList.add('playing');
+                document.getElementById('music-label').textContent = 'Music On';
+            }).catch((err) => {
+                startFallbackPiano();
+                isMusicPlaying = true;
+                musicStatus.textContent = `Soft Piano (${err.name || 'err'})`;
+                document.getElementById('eq-container').classList.add('playing');
+                document.getElementById('music-label').textContent = 'Piano On';
+            });
+        }
+
+        function stopMusic() {
+            stopFallbackPiano();
+            if (bgMusic && !bgMusic.paused) {
+                fadeAudioTo(0, 500);
+            } else if (bgMusic) {
+                bgMusic.pause();
+            }
+            isMusicPlaying = false;
+            musicStatus.textContent = '';
+            document.getElementById('eq-container').classList.remove('playing');
+            document.getElementById('music-label').textContent = 'Music Off';
+        }
+
+        document.getElementById('music-toggle').addEventListener('click', () => {
+            if (isMusicPlaying) stopMusic(); else startMusic();
+        });
+
+        /* Background Hearts & Confetti */
+        const bgCanvas = document.getElementById('bg-canvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        const confettiCanvas = document.getElementById('confetti-canvas');
+        const cCtx = confettiCanvas.getContext('2d');
+        let bgParticles = [];
+
+        function resizeCanvases() {
+            bgCanvas.width = confettiCanvas.width = window.innerWidth;
+            bgCanvas.height = confettiCanvas.height = window.innerHeight;
+        }
+
+        function initBgParticles() {
+            bgParticles = [];
+            const count = Math.min(30, Math.floor(window.innerWidth / 20));
+            for (let i = 0; i < count; i++) {
+                bgParticles.push({
+                    x: Math.random() * bgCanvas.width,
+                    y: Math.random() * bgCanvas.height,
+                    size: Math.random() * 6 + 3,
+                    speedY: Math.random() * 0.45 + 0.16,
+                    drift: (Math.random() - 0.5) * 0.3,
+                    opacity: Math.random() * 0.42 + 0.14,
+                    isHeart: Math.random() > 0.45
+                });
+            }
+        }
+
+        function drawHeart(ctx, x, y, size) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.bezierCurveTo(x - size / 2, y - size / 2, x - size, y + size / 3, x, y + size);
+            ctx.bezierCurveTo(x + size, y + size / 3, x + size / 2, y - size / 2, x, y);
+            ctx.fill();
+        }
+
+        function animateBg() {
+            bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+            bgParticles.forEach(p => {
+                p.y -= p.speedY; p.x += p.drift;
+                if (p.y < -20) { p.y = bgCanvas.height + 20; p.x = Math.random() * bgCanvas.width; }
+                bgCtx.fillStyle = `rgba(232, 180, 184, ${p.opacity})`;
+                if (p.isHeart) drawHeart(bgCtx, p.x, p.y, p.size * 1.15);
+                else { bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.size / 2.2, 0, Math.PI * 2); bgCtx.fill(); }
+            });
+            requestAnimationFrame(animateBg);
+        }
+
+        let confettiPieces = [], confettiActive = false;
+        function launchConfetti() {
+            confettiPieces = [];
+            const colors = ['#e8b4b8', '#f4d9df', '#ffd6e0', '#ffffff', '#f7b267'];
+            for (let i = 0; i < 100; i++) {
+                confettiPieces.push({
+                    x: confettiCanvas.width / 2, y: confettiCanvas.height / 2,
+                    vx: (Math.random() - 0.5) * 13, vy: (Math.random() - 0.85) * 13 - 2,
+                    size: Math.random() * 7 + 4, color: colors[Math.floor(Math.random() * colors.length)],
+                    gravity: 0.22, rotation: Math.random() * 360, rotSpeed: (Math.random() - 0.5) * 9
+                });
+            }
+            if (!confettiActive) { confettiActive = true; animateConfetti(); }
+        }
+
+        function animateConfetti() {
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            let remaining = 0;
+            confettiPieces.forEach(p => {
+                p.vy += p.gravity; p.x += p.vx; p.y += p.vy; p.rotation += p.rotSpeed;
+                if (p.y < confettiCanvas.height + 20) {
+                    remaining++;
+                    cCtx.save(); cCtx.translate(p.x, p.y); cCtx.rotate((p.rotation * Math.PI) / 180);
+                    cCtx.fillStyle = p.color; cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); cCtx.restore();
+                }
+            });
+            if (remaining > 0) requestAnimationFrame(animateConfetti);
+            else { confettiActive = false; cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height); }
+        }
+
+        window.addEventListener('resize', () => { resizeCanvases(); initBgParticles(); });
+        window.onload = () => { resizeCanvases(); initBgParticles(); animateBg(); renderPage(0); };
+    </script>
+</body>
+</html>
